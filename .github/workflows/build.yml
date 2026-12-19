@@ -1,0 +1,45 @@
+name: Build BM60EC Rev1 Per-Key RGB Firmware
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/qmk/qmk_cli:latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure git safe directories
+        run: git config --global --add safe.directory '*'
+
+      - name: Shallow clone qmk_firmware
+        run: |
+          git clone --depth 1 https://github.com/qmk/qmk_firmware.git /tmp/qmk_firmware
+          cd /tmp/qmk_firmware
+          git submodule update --init --depth 1 lib/lufa
+
+      - name: Patch rev1 keyboard.json and install keymap
+        run: |
+          python3 scripts/patch_rev1_keyboard_json.py /tmp/qmk_firmware/keyboards/kprepublic/bm60hsrgb_ec/rev1/keyboard.json
+          mkdir -p /tmp/qmk_firmware/keyboards/kprepublic/bm60hsrgb_ec/rev1/keymaps/via_perkey
+          cp -r keymaps/via_perkey/* /tmp/qmk_firmware/keyboards/kprepublic/bm60hsrgb_ec/rev1/keymaps/via_perkey/
+
+      - name: Compile firmware
+        working-directory: /tmp/qmk_firmware
+        run: |
+          qmk compile -kb kprepublic/bm60hsrgb_ec/rev1 -km via_perkey
+          avr-size --mcu=atmega32u4 -C .build/kprepublic_bm60hsrgb_ec_rev1_via_perkey.elf
+          mkdir -p "${{ github.workspace }}/out"
+          cp kprepublic_bm60hsrgb_ec_rev1_via_perkey.hex "${{ github.workspace }}/out/"
+          cp "${{ github.workspace }}/bm60ec-rev1-perkey-via.json" "${{ github.workspace }}/out/"
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bm60ec-rev1-via-perkey
+          path: out/*
