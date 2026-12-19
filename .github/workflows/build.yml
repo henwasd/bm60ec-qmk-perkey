@@ -30,13 +30,13 @@ jobs:
           cp -r keymaps/via_perkey/* /tmp/qmk_firmware/keyboards/kprepublic/bm60hsrgb_ec/rev1/keymaps/via_perkey/
 
       - name: Compile firmware
-        working-directory: /tmp/qmk_firmware
         run: |
+          mkdir -p out
+          cd /tmp/qmk_firmware
           qmk compile -kb kprepublic/bm60hsrgb_ec/rev1 -km via_perkey
           avr-size -B .build/kprepublic_bm60hsrgb_ec_rev1_via_perkey.elf
-          mkdir -p "${{ github.workspace }}/out"
-          cp kprepublic_bm60hsrgb_ec_rev1_via_perkey.hex "${{ github.workspace }}/out/"
-          cp "${{ github.workspace }}/bm60ec-rev1-perkey-via.json" "${{ github.workspace }}/out/"
+          cp kprepublic_bm60hsrgb_ec_rev1_via_perkey.hex "$GITHUB_WORKSPACE/out/"
+          cp "$GITHUB_WORKSPACE/bm60ec-rev1-perkey-via.json" "$GITHUB_WORKSPACE/out/"
 
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
